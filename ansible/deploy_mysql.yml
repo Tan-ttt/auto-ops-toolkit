@@ -1,0 +1,27 @@
+---
+- name: 部署MySQL数据库
+  hosts: db_servers
+  become: yes
+
+  vars:
+    #cdmysql_root_password: "Admin@123456"
+    mysql_db_name: "appdb"
+    ansible_python_interpreter: /usr/bin/python3
+
+  tasks:
+
+    - name: 启动MySQL
+      systemd:
+        name: mysqld
+        state: started
+        enabled: yes
+
+    - name: 创建应用数据库
+      mysql_db:
+        name: "{{ mysql_db_name }}"
+        state: present
+        login_unix_socket: /var/lib/mysql/mysql.sock
+
+    - name: 打印完成信息
+      debug:
+        msg: "MySQL部署完成，数据库 {{ mysql_db_name }} 已创建"

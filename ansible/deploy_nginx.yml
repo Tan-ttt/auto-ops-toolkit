@@ -1,0 +1,43 @@
+---
+- name: 部署Nginx Web服务器
+  hosts: web_servers
+  become: yes
+
+  vars:
+    nginx_port: 80
+    web_root: /var/www/html
+
+  tasks:
+    - name: 安装Nginx
+      dnf:
+        name: nginx
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    - name: 创建网站根目录
+      file:
+        path: "{{ web_root }}"
+        state: directory
+        mode: '0755'
+
+    - name: 部署默认首页
+      copy:
+        content: |
+          <h1>欢迎 - 由Ansible自动部署</h1>
+          <p>服务器: {{ ansible_hostname }}</p>
+          <p>部署时间: {{ ansible_date_time.iso8601 }}</p>
+        dest: "{{ web_root }}/index.html"
+
+    - name: 启动并设置Nginx开机自启
+      systemd:
+        name: nginx
+        state: started
+        enabled: yes
+
+    - name: 验证Nginx状态
+      command: systemctl status nginx
+      register: nginx_status
+
+    - name: 打印结果
+      debug:
+        msg: "Nginx部署成功，状态: {{ nginx_status.stdout_lines[0] }}"
