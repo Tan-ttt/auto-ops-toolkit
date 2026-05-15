@@ -1,32 +1,32 @@
 ---
 - name: 部署Nginx Web服务器
   hosts: web_servers
-  become: yes
+  become: yes  #become: yes表示使用sudo权限执行任务
 
-  vars:
+  vars:   #定义变量
     nginx_port: 80
     web_root: /var/www/html
 
-  tasks:
+  tasks:  
     - name: 安装Nginx
-      dnf:
-        name: nginx
-        state: present
-      when: ansible_os_family == "RedHat"
+      command: dnf install -y nginx
+      args:   #args参数允许我们为命令指定额外的选项，这里使用creates选项来检查Nginx是否已经安装，如果/usr/sbin/nginx文件存在，则跳过安装步骤
+        creates: /usr/sbin/nginx
+      
 
-    - name: 创建网站根目录
-      file:
+    - name: 创建网站根目录    #
+      file:   #file模块用于管理文件和目录，path参数指定路径，state: directory表示确保该路径存在且是一个目录
         path: "{{ web_root }}"
         state: directory
-        mode: '0755'
+        mode: '0755' #0755权限表示所有者有读、写、执行权限，组用户和其他用户有读、执行权限，这样可以确保Nginx能够访问和服务于该目录下的内容，同时也保持一定的安全性，防止未经授权的修改
 
     - name: 部署默认首页
-      copy:
-        content: |
+      copy:   #copy模块用于复制文件或内容到目标主机，
+        content: |    #content参数允许我们直接指定要写入文件的内容，这里使用了YAML的多行字符串语法（|）来定义HTML内容
           <h1>欢迎 - 由Ansible自动部署</h1>
           <p>服务器: {{ ansible_hostname }}</p>
           <p>部署时间: {{ ansible_date_time.iso8601 }}</p>
-        dest: "{{ web_root }}/index.html"
+        dest: "{{ web_root }}/index.html"   #dest参数指定目标路径，这里将内容写入到网站根目录下的index.html文件
 
     - name: 启动并设置Nginx开机自启
       systemd:
@@ -36,8 +36,8 @@
 
     - name: 验证Nginx状态
       command: systemctl status nginx
-      register: nginx_status
+      register: nginx_status    #register参数用于将命令的输出保存到一个变量中，这里将Nginx的状态信息保存到nginx_status变量中
 
     - name: 打印结果
       debug:
-        msg: "Nginx部署成功，状态: {{ nginx_status.stdout_lines[0] }}"
+        msg: "Nginx部署成功，状态: {{ nginx_status.stdout_lines[0] }}"    #debug模块用于打印调试信息，这里输出Nginx部署成功的消息以及状态的第一行（stdout_lines[0]）以确认Nginx正在运行

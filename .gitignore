@@ -1,0 +1,10 @@
+# 忽略敏感文件
+*.my.cnf
+deploy_mysql.yml
+alert.sh
+
+# 忽略日志和临时文件
+logs/
+*.log
+*.retry
+__pycache__/

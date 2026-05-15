@@ -1,23 +1,28 @@
 ---
 - name: 部署MySQL数据库
   hosts: db_servers
-  become: yes
+  become: yes   #become: yes表示使用sudo权限执行任务
 
-  vars:
-    #cdmysql_root_password: "Admin@123456"
+  vars:   #定义变量
+    mysql_root_password: "Admin@123456"
     mysql_db_name: "appdb"
     ansible_python_interpreter: /usr/bin/python3
 
   tasks:
+    - name: 安装MySQL
+      command: dnf install -y mysql-server mysql python3-PyMySQL
+      args:   #args参数允许我们为命令指定额外的选项，这里使用creates选项来检查MySQL是否已经安装，如果/usr/sbin/mysqld文件存在，则跳过安装步骤
+        creates: /usr/sbin/mysqld
+      
 
     - name: 启动MySQL
-      systemd:
+      systemd:    #systemd模块用于管理系统服务，name参数指定服务名称，这里是mysqld，state: started表示启动服务，enabled: yes表示设置开机自启
         name: mysqld
         state: started
         enabled: yes
 
     - name: 创建应用数据库
-      mysql_db:
+      mysql_db:   #mysql_db模块用于管理MySQL数据库，name参数指定数据库名称，state: present表示确保数据库存在，login_unix_socket参数指定使用Unix套接字连接MySQL服务器
         name: "{{ mysql_db_name }}"
         state: present
         login_unix_socket: /var/lib/mysql/mysql.sock
